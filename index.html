@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src http: https:; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>邮箱接码台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f3f5f2;
+      --surface: #ffffff;
+      --surface-soft: #f8faf7;
+      --ink: #18201d;
+      --muted: #64706b;
+      --line: #dce2de;
+      --line-strong: #c7d0ca;
+      --primary: #176b4d;
+      --primary-hover: #10583e;
+      --primary-soft: #e2f1e9;
+      --warning: #9a6700;
+      --warning-soft: #fff4d6;
+      --danger: #a43b32;
+      --danger-soft: #fce9e7;
+      --info: #16697a;
+      --info-soft: #e1f2f4;
+      --shadow: 0 10px 30px rgba(25, 40, 33, 0.08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-width: 320px; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei UI", "PingFang SC", system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+    }
+
+    button, input, textarea { font: inherit; }
+
+    button { cursor: pointer; }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    :focus-visible {
+      outline: 3px solid rgba(23, 107, 77, 0.24);
+      outline-offset: 2px;
+    }
+
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 68px;
+      padding: 12px 28px;
+      color: #f7faf8;
+      background: #202a26;
+      border-bottom: 3px solid #2c8b67;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: grid;
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 7px;
+      font-weight: 700;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      color: #bfc9c4;
+      font-size: 12px;
+    }
+
+    .memory-badge {
+      flex: 0 0 auto;
+      padding: 6px 9px;
+      color: #d9eee4;
+      border: 1px solid rgba(133, 211, 174, 0.35);
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 10px 28px;
+      color: #66470a;
+      background: var(--warning-soft);
+      border-bottom: 1px solid #ecd99e;
+      line-height: 1.55;
+    }
+
+    .notice strong { white-space: nowrap; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+      min-height: calc(100vh - 112px);
+    }
+
+    .setup-panel {
+      padding: 24px;
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+    }
+
+    .receiver-panel {
+      min-width: 0;
+      padding: 24px clamp(18px, 3vw, 40px) 40px;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .section-heading h2,
+    .section-heading h3 {
+      margin: 0;
+      font-weight: 600;
+      letter-spacing: 0;
+    }
+
+    .section-heading h2 { font-size: 17px; }
+    .section-heading h3 { font-size: 15px; }
+
+    .section-heading p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .field { margin-bottom: 15px; }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: #3e4a45;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .required { color: var(--danger); }
+
+    input, textarea {
+      display: block;
+      width: 100%;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      transition: border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    input {
+      height: 40px;
+      padding: 0 11px;
+    }
+
+    textarea {
+      min-height: 150px;
+      padding: 10px 11px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    input:hover, textarea:hover { border-color: #aebbb3; }
+
+    input:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(23, 107, 77, 0.12);
+      outline: none;
+    }
+
+    .input-with-action { position: relative; }
+
+    .input-with-action input { padding-right: 58px; }
+
+    .input-action {
+      position: absolute;
+      top: 50%;
+      right: 6px;
+      padding: 4px 6px;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      transform: translateY(-50%);
+      font-size: 12px;
+    }
+
+    .field-help {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .api-check { margin-top: 9px; }
+
+    .format-mode {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      margin-bottom: 18px;
+      padding: 4px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+    }
+
+    .format-mode button {
+      min-height: 36px;
+      padding: 0 8px;
+      color: var(--muted);
+      background: transparent;
+      border: 0;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .format-mode button[aria-pressed="true"] {
+      color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 1px 3px rgba(25, 46, 36, 0.12);
+    }
+
+    .format-mode button:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    [hidden] { display: none !important; }
+
+    .field-error {
+      min-height: 18px;
+      margin: 5px 0 0;
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    .format-preview {
+      min-height: 54px;
+      margin: 17px 0;
+      padding: 10px 12px;
+      overflow-wrap: anywhere;
+      color: #3d5148;
+      background: var(--surface-soft);
+      border-left: 3px solid #8bb8a3;
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      min-height: 38px;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 13px;
+      color: #34413b;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      font-weight: 600;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f4f7f5;
+      border-color: #a8b5ad;
+    }
+
+    .btn-primary {
+      color: #ffffff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      color: #ffffff;
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #deb6b1;
+    }
+
+    .btn-small {
+      min-height: 30px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+
+    .btn-icon {
+      width: 30px;
+      min-height: 30px;
+      padding: 0;
+      font-size: 16px;
+    }
+
+    .setup-actions .btn-primary { flex: 1 1 160px; }
+
+    .divider {
+      height: 1px;
+      margin: 23px 0;
+      background: var(--line);
+    }
+
+    .mode-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 10px 0;
+    }
+
+    .mode-switch strong {
+      display: block;
+      margin-bottom: 3px;
+      font-size: 13px;
+    }
+
+    .mode-switch span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-flex;
+      flex: 0 0 auto;
+      width: 42px;
+      height: 24px;
+      margin: 0;
+    }
+
+    .switch input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .switch-track {
+      width: 100%;
+      background: #b9c3bd;
+      border-radius: 999px;
+      transition: background 160ms ease;
+    }
+
+    .switch-track::after {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      content: "";
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+      transition: transform 160ms ease;
+    }
+
+    .switch input:checked + .switch-track { background: var(--primary); }
+    .switch input:checked + .switch-track::after { transform: translateX(18px); }
+
+    .receiver-topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .receiver-topbar h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .receiver-topbar p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .receiver-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .active-band {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.8fr) minmax(300px, 1.2fr);
+      gap: 24px;
+      align-items: center;
+      margin-bottom: 24px;
+      padding: 18px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .active-label {
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .active-mailbox {
+      overflow: hidden;
+      font-size: 15px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .active-state {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 8px;
+      background: #aeb8b2;
+      border-radius: 50%;
+    }
+
+    .status-dot.running {
+      background: #d09116;
+      box-shadow: 0 0 0 4px rgba(208, 145, 22, 0.14);
+    }
+
+    .status-dot.success {
+      background: var(--primary);
+      box-shadow: 0 0 0 4px rgba(23, 107, 77, 0.13);
+    }
+
+    .status-dot.error {
+      background: var(--danger);
+      box-shadow: 0 0 0 4px rgba(164, 59, 50, 0.12);
+    }
+
+    .otp-wrap {
+      min-width: 0;
+    }
+
+    .otp-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .otp {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(30px, 1fr));
+      gap: 8px;
+    }
+
+    .otp-cell {
+      display: grid;
+      aspect-ratio: 1 / 1;
+      max-height: 62px;
+      place-items: center;
+      color: #183c2e;
+      background: var(--primary-soft);
+      border: 1px solid #b9d8c9;
+      border-radius: 6px;
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: clamp(20px, 3vw, 30px);
+      font-weight: 600;
+    }
+
+    .otp-cell.empty {
+      color: #91a59b;
+      background: var(--surface-soft);
+      border-color: var(--line);
+    }
+
+    .queue-section, .log-section { margin-top: 24px; }
+
+    .count-badge {
+      display: inline-flex;
+      min-width: 22px;
+      height: 22px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 7px;
+      color: #2e5142;
+      background: var(--primary-soft);
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    th {
+      color: var(--muted);
+      background: var(--surface-soft);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fafcfb; }
+
+    .mail-cell strong {
+      display: block;
+      max-width: 250px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mail-cell span, .client-cell {
+      color: var(--muted);
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 11px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      color: #55625c;
+      background: #eef1ef;
+      border-radius: 999px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .status-pill.running { color: #73500c; background: var(--warning-soft); }
+    .status-pill.success { color: #15573e; background: var(--primary-soft); }
+    .status-pill.error { color: #88312a; background: var(--danger-soft); }
+
+    .row-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      padding: 38px 20px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .empty-state strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #45524c;
+      font-size: 14px;
+    }
+
+    .log-view {
+      min-height: 170px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 8px 0;
+      color: #d8e1dc;
+      background: #202824;
+      border-radius: var(--radius);
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .log-line {
+      display: grid;
+      grid-template-columns: 72px 62px 1fr;
+      gap: 8px;
+      padding: 5px 13px;
+    }
+
+    .log-line:hover { background: rgba(255, 255, 255, 0.04); }
+    .log-time { color: #89958f; }
+    .log-level { color: #7fd0aa; }
+    .log-level.warn { color: #e5b755; }
+    .log-level.error { color: #ed8c83; }
+    .log-message { min-width: 0; overflow-wrap: anywhere; }
+
+    .mail-workbench {
+      display: grid;
+      grid-template-columns: minmax(200px, 0.72fr) minmax(300px, 1.05fr) minmax(360px, 1.55fr);
+      min-height: 560px;
+      height: min(680px, calc(100vh - 205px));
+      overflow: hidden;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .mail-pane {
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      flex-direction: column;
+      background: var(--surface);
+    }
+
+    .mail-pane + .mail-pane { border-left: 1px solid var(--line); }
+
+    .pane-header {
+      display: flex;
+      min-height: 64px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .pane-header h3 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .pane-header p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .account-list,
+    .message-list {
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow-y: auto;
+    }
+
+    .account-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .account-row.is-selected {
+      background: var(--primary-soft);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    .account-select {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 10px;
+      padding: 13px 10px 13px 14px;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      text-align: left;
+    }
+
+    .account-avatar {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      color: #1f5f47;
+      background: #d5ebdf;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .account-copy { min-width: 0; }
+
+    .account-copy strong,
+    .account-copy span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .account-copy strong { font-size: 12px; }
+    .account-copy span { margin-top: 3px; color: var(--muted); font-size: 11px; }
+
+    .account-tools {
+      display: flex;
+      padding-right: 8px;
+      gap: 4px;
+    }
+
+    .account-count {
+      display: inline-flex;
+      min-width: 22px;
+      height: 22px;
+      align-items: center;
+      justify-content: center;
+      padding: 0 6px;
+      color: #255840;
+      background: #d8ebe1;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    .mail-search {
+      width: 100%;
+      height: 36px;
+      background: var(--surface);
+    }
+
+    .mail-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .mail-filter-row .btn[aria-pressed="true"] {
+      color: #ffffff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .message-item {
+      display: block;
+      width: 100%;
+      padding: 13px 14px;
+      color: var(--ink);
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .message-item:hover { background: #f7faf8; }
+    .message-item.is-selected { background: var(--primary-soft); }
+
+    .message-topline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .message-sender,
+    .message-subject,
+    .message-preview {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .message-sender { font-size: 12px; font-weight: 600; }
+    .message-subject { margin-bottom: 4px; font-size: 12px; }
+    .message-preview { color: var(--muted); font-size: 11px; }
+    .message-time { flex: 0 0 auto; color: var(--muted); font-size: 10px; }
+
+    .code-chip {
+      display: inline-flex;
+      margin-top: 7px;
+      padding: 3px 7px;
+      color: #15573e;
+      background: #d9eee4;
+      border-radius: 4px;
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .detail-pane { min-width: 0; }
+
+    .detail-status {
+      display: grid;
+      grid-template-columns: minmax(150px, 0.8fr) minmax(260px, 1.2fr);
+      gap: 18px;
+      align-items: center;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail-status .otp { gap: 5px; }
+    .detail-status .otp-cell { max-height: 44px; font-size: 20px; }
+
+    .detail-scroll {
+      min-height: 0;
+      flex: 1 1 auto;
+      overflow-y: auto;
+    }
+
+    .detail-empty,
+    .pane-empty {
+      display: grid;
+      min-height: 210px;
+      place-items: center;
+      padding: 28px 20px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .pane-empty { min-height: 160px; }
+
+    .mail-detail { padding: 20px; }
+
+    .detail-subject {
+      margin: 0 0 15px;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .detail-meta {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 6px 10px;
+      padding-bottom: 16px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+
+    .detail-meta dt { font-weight: 600; }
+    .detail-meta dd { min-width: 0; margin: 0; overflow-wrap: anywhere; color: #405049; }
+
+    .detail-code-band {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin: 17px 0;
+      padding: 12px 14px;
+      background: var(--primary-soft);
+      border-left: 3px solid var(--primary);
+    }
+
+    .detail-code-band strong {
+      font-family: Consolas, monospace;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+
+    .detail-body {
+      color: #35423c;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      line-height: 1.75;
+    }
+
+    .sync-time { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+    .log-drawer {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+
+    .log-drawer summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+    }
+
+    .log-drawer summary::-webkit-details-marker { display: none; }
+    .log-drawer .log-view { margin: 0 12px 12px; }
+
+    @media (max-width: 1320px) {
+      .mail-workbench {
+        grid-template-columns: minmax(210px, 0.7fr) minmax(320px, 1fr);
+        height: auto;
+        max-height: none;
+      }
+      .detail-pane { grid-column: 1 / -1; min-height: 520px; border-top: 1px solid var(--line); }
+      .mail-pane.detail-pane { border-left: 0; }
+      .account-list, .message-list { max-height: 480px; }
+    }
+
+    @media (max-width: 700px) {
+      .mail-workbench { display: block; }
+      .mail-pane + .mail-pane { border-left: 0; border-top: 1px solid var(--line); }
+      .account-list, .message-list { max-height: 360px; }
+      .detail-status { grid-template-columns: 1fr; }
+      .detail-pane { min-height: 480px; }
+    }
+
+    dialog {
+      width: min(680px, calc(100vw - 28px));
+      padding: 0;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      box-shadow: 0 24px 70px rgba(18, 28, 23, 0.24);
+    }
+
+    dialog::backdrop { background: rgba(18, 25, 22, 0.54); }
+
+    .dialog-header,
+    .dialog-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 18px;
+    }
+
+    .dialog-header { border-bottom: 1px solid var(--line); }
+    .dialog-footer { justify-content: flex-end; border-top: 1px solid var(--line); }
+
+    .dialog-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .dialog-body { padding: 18px; }
+
+    .batch-result {
+      min-height: 20px;
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .toast-region {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      display: grid;
+      width: min(360px, calc(100vw - 36px));
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      padding: 11px 13px;
+      color: #f3f7f5;
+      background: #26322d;
+      border-left: 3px solid #58b58b;
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+      animation: toast-in 180ms ease-out;
+      line-height: 1.5;
+    }
+
+    .toast.error { border-left-color: #e07b71; }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
+      .setup-panel { border-right: 0; border-bottom: 1px solid var(--line); }
+      .active-band { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .app-header { align-items: flex-start; padding: 13px 16px; }
+      .brand p, .memory-badge { display: none; }
+      .notice { padding: 9px 16px; }
+      .notice strong { display: none; }
+      .setup-panel, .receiver-panel { padding: 18px 16px 30px; }
+      .field-row { grid-template-columns: 1fr; gap: 0; }
+      .receiver-topbar { display: block; }
+      .receiver-actions { justify-content: flex-start; margin-top: 13px; }
+      .active-band { padding: 16px; }
+      .otp { gap: 5px; }
+      .otp-cell { font-size: 20px; }
+      .log-line { grid-template-columns: 60px 50px 1fr; gap: 5px; padding: 5px 9px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">MX</div>
+      <div>
+        <h1>邮箱接码台</h1>
+        <p>兼容 OAuth 适配器与完整接码 URL 的本地接收控制台</p>
+      </div>
+    </div>
+    <div class="memory-badge">仅在当前页面内存运行</div>
+  </header>
+
+  <div class="notice" role="note">
+    <strong>安全提示</strong>
+    <span>仅使用本人拥有或已获授权的邮箱。Refresh Token 属于高敏感凭据，请只连接自己控制或完全信任的接码服务。</span>
+  </div>
+
+  <div class="workspace">
+    <aside class="setup-panel" aria-labelledby="setup-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="setup-title">连接配置</h2>
+          <p>选择接收格式，字段只保存在当前页面内存中。</p>
+        </div>
+      </div>
+
+      <form id="account-form" novalidate>
+        <div class="format-mode" aria-label="邮箱接收格式">
+          <button type="button" id="mode-oauth" data-input-mode="oauth" aria-pressed="true">四段式 OAuth</button>
+          <button type="button" id="mode-url" data-input-mode="url" aria-pressed="false">完整接码 URL</button>
+        </div>
+
+        <div class="field" id="oauth-api-field">
+          <label for="api-base">接码 API 域名 <span class="required">*</span></label>
+          <input id="api-base" type="url" spellcheck="false" autocomplete="off" value="http://127.0.0.1:9000" placeholder="https://mail-api.example.com">
+          <p class="field-help">可填写域名或完整的 /api/GetLastEmails 地址。</p>
+          <button class="btn btn-small api-check" type="button" id="check-adapter">检查本机适配器</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="field">
+          <label for="email">1. 邮箱 <span class="required">*</span></label>
+          <input id="email" type="email" inputmode="email" spellcheck="false" autocomplete="off" placeholder="user@outlook.com">
+        </div>
+
+        <div class="field">
+          <label for="target-password"><span id="password-step">2.</span> 格式占位字段 <span class="required" id="password-required">*</span></label>
+          <div class="input-with-action">
+            <input id="target-password" type="password" autocomplete="off" placeholder="任意非敏感标记，例如 NOT_USED">
+            <button class="input-action" type="button" data-toggle-secret="target-password">显示</button>
+          </div>
+          <p class="field-help">仅用于兼容四段导入格式，不参与接码 API 请求，请勿填写真实邮箱密码。</p>
+        </div>
+
+        <div class="field" id="direct-url-field" hidden>
+          <label for="direct-url">2. 完整接码 URL <span class="required">*</span></label>
+          <input id="direct-url" type="url" spellcheck="false" autocomplete="off" placeholder="https://example.com/show/密钥/user@icloud.com">
+          <p class="field-help">页面将直接 GET 此地址。服务需返回 HTTP 200，并允许浏览器 CORS。</p>
+        </div>
+
+        <div class="field" id="oauth-client-field">
+          <label for="client-id">3. Client ID <span class="required">*</span></label>
+          <input id="client-id" type="text" spellcheck="false" autocomplete="off" placeholder="Microsoft OAuth Client ID">
+        </div>
+
+        <div class="field" id="oauth-token-field">
+          <label for="refresh-token">4. Refresh Token <span class="required">*</span></label>
+          <div class="input-with-action">
+            <input id="refresh-token" type="password" spellcheck="false" autocomplete="off" placeholder="邮箱所有者授权后获得">
+            <button class="input-action" type="button" data-toggle-secret="refresh-token">显示</button>
+          </div>
+        </div>
+
+        <div id="form-error" class="field-error" role="alert"></div>
+
+        <div class="format-preview" id="format-preview" aria-live="polite">邮箱----格式占位字段----client-id----refresh-token</div>
+
+        <div class="button-row setup-actions">
+          <button class="btn btn-primary" type="submit">加入接收队列</button>
+          <button class="btn" type="button" id="copy-format">复制当前格式</button>
+          <button class="btn" type="button" id="open-batch">批量导入</button>
+        </div>
+      </form>
+
+      <div class="divider"></div>
+
+      <div class="mode-switch">
+        <div>
+          <strong>演示模式</strong>
+          <span>不发起网络请求，约 6 秒生成测试验证码</span>
+        </div>
+        <label class="switch" aria-label="切换演示模式">
+          <input id="demo-mode" type="checkbox">
+          <span class="switch-track" aria-hidden="true"></span>
+        </label>
+      </div>
+    </aside>
+
+    <main class="receiver-panel">
+      <div class="receiver-topbar">
+        <div>
+          <h2>邮箱接收中心</h2>
+          <p>同步最近邮件，并以 3 秒间隔等待新验证码；15 分钟内已到达的验证码会立即显示。</p>
+        </div>
+        <div class="receiver-actions">
+          <button class="btn" type="button" id="load-demo">载入示例</button>
+          <button class="btn btn-danger" type="button" id="stop-all" disabled>停止轮询</button>
+          <button class="btn btn-primary" type="button" id="start-next" disabled>接收当前邮箱</button>
+        </div>
+      </div>
+
+      <section class="mail-workbench" aria-label="邮箱历史邮件工作区">
+        <aside class="mail-pane account-pane">
+          <div class="pane-header">
+            <div>
+              <h3>邮箱账户 <span class="count-badge" id="queue-count">0</span></h3>
+              <p>OAuth 与完整接码 URL</p>
+            </div>
+            <button class="btn btn-small" type="button" id="clear-completed" disabled>清理</button>
+          </div>
+          <div class="account-list" id="queue-body"></div>
+          <div class="pane-empty" id="empty-state">
+            <span>还没有邮箱<br>请在左侧添加接收配置</span>
+          </div>
+        </aside>
+
+        <section class="mail-pane message-pane">
+          <div class="pane-header">
+            <input class="mail-search" id="mail-search" type="search" placeholder="搜索主题、发件人或验证码" aria-label="搜索邮件">
+          </div>
+          <div class="mail-filter-row">
+            <button class="btn btn-small" type="button" data-mail-filter="all" aria-pressed="true">全部</button>
+            <button class="btn btn-small" type="button" data-mail-filter="code" aria-pressed="false">验证码</button>
+            <span class="count-badge" id="mail-count">0</span>
+            <span style="flex:1"></span>
+            <button class="btn btn-small" type="button" id="refresh-mailbox" disabled>刷新邮件</button>
+          </div>
+          <div class="message-list" id="mail-list"></div>
+          <div class="pane-empty" id="mail-empty">
+            <span>选择邮箱并刷新<br>即可查看最近邮件</span>
+          </div>
+        </section>
+
+        <article class="mail-pane detail-pane">
+          <div class="detail-status">
+            <div>
+              <div class="active-label" id="active-title">当前邮箱</div>
+              <div class="active-mailbox" id="active-mailbox">尚未选择邮箱</div>
+              <div class="active-state">
+                <span class="status-dot" id="active-dot" aria-hidden="true"></span>
+                <span id="active-status">等待选择邮箱</span>
+              </div>
+            </div>
+            <div class="otp-wrap">
+              <div class="otp-header">
+                <span>邮件中的六位验证码</span>
+                <span id="otp-time">--</span>
+              </div>
+              <div class="otp" id="otp-display" aria-label="当前验证码">
+                <div class="otp-cell empty">-</div>
+                <div class="otp-cell empty">-</div>
+                <div class="otp-cell empty">-</div>
+                <div class="otp-cell empty">-</div>
+                <div class="otp-cell empty">-</div>
+                <div class="otp-cell empty">-</div>
+              </div>
+            </div>
+          </div>
+          <div class="detail-scroll">
+            <div class="detail-empty" id="detail-empty">
+              <span>选择一封历史邮件查看内容</span>
+            </div>
+            <div class="mail-detail" id="detail-content" hidden>
+              <h3 class="detail-subject" id="detail-subject"></h3>
+              <dl class="detail-meta">
+                <dt>发件人</dt><dd id="detail-from"></dd>
+                <dt>收件人</dt><dd id="detail-to"></dd>
+                <dt>时间</dt><dd id="detail-time"></dd>
+              </dl>
+              <div class="detail-code-band" id="detail-code-band" hidden>
+                <div><span class="text-muted">验证码</span><br><strong id="detail-code"></strong></div>
+                <button class="btn btn-small" type="button" id="copy-code">复制验证码</button>
+              </div>
+              <div class="detail-body" id="detail-body"></div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <details class="log-drawer">
+        <summary><span>运行日志</span><span class="sync-time">不记录密码、Token 或完整请求地址</span></summary>
+        <div style="display:flex;justify-content:flex-end;padding:0 12px 8px">
+          <button class="btn btn-small" type="button" id="clear-log">清空日志</button>
+        </div>
+        <div class="log-view" id="log-view" role="log" aria-live="polite"></div>
+      </details>
+    </main>
+  </div>
+
+  <dialog id="batch-dialog" aria-labelledby="batch-title">
+    <div class="dialog-header">
+      <h2 id="batch-title">批量导入邮箱格式</h2>
+      <button class="btn btn-icon" type="button" id="close-batch" aria-label="关闭">&times;</button>
+    </div>
+    <div class="dialog-body">
+      <label for="batch-input">每行一个邮箱，支持二段 URL、三段 URL 或四段 OAuth 格式</label>
+      <textarea id="batch-input" spellcheck="false" autocomplete="off" placeholder="user@icloud.com----https://example.com/show/key/user@icloud.com&#10;user@outlook.com----NOT_USED----client-id----refresh-token"></textarea>
+      <div class="batch-result" id="batch-result">导入前会自动识别格式，并检查地址、字段数量和重复项。</div>
+    </div>
+    <div class="dialog-footer">
+      <button class="btn" type="button" id="cancel-batch">取消</button>
+      <button class="btn btn-primary" type="button" id="confirm-batch">导入队列</button>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

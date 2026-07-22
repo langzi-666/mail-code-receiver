@@ -1,0 +1,13 @@
+{
+  "name": "mail-code-receiver-adapter",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Local-only Microsoft Graph adapter for Mail Code Receiver",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test server.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

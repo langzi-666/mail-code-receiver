@@ -1,0 +1,17 @@
+{
+  "name": "mail-code-receiver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-first email verification code receiver with Microsoft Graph and direct URL modes",
+  "license": "MIT",
+  "scripts": {
+    "start:adapter": "npm --prefix adapter start",
+    "test:ui": "node --test tests/ui.test.js",
+    "test:adapter": "npm --prefix adapter test",
+    "test": "npm run test:ui && npm run test:adapter",
+    "check": "node --check app.js && node --check adapter/server.js && npm test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
